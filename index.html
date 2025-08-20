@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Chat</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    display: flex;
+    height: 100vh;
+    background: #f0f0f0;
+  }
+  #roomList {
+    width: 30%;
+    background: white;
+    border-right: 1px solid #ccc;
+    overflow-y: auto;
+  }
+  .room {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #eee;
+  }
+  .room:hover {
+    background: #f7f7f7;
+  }
+  .room img {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  #chatPanel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  #chatHeader {
+    background: white;
+    padding: 12px;
+    font-weight: bold;
+    border-bottom: 1px solid #ccc;
+  }
+  #messages {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    background: #aab8d8;
+  }
+  .msg {
+    max-width: 60%;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    clear: both;
+    word-wrap: break-word;
+  }
+  .me {
+    background: #dcf8c6;
+    float: right;
+  }
+  .them {
+    background: #fff;
+    float: left;
+  }
+  #chatFooter {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    background: white;
+    border-top: 1px solid #ccc;
+  }
+  #messageInput {
+    flex: 1;
+    padding: 8px;
+  }
+  #attachBtn, #sendBtn {
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  .msg img {
+    max-width: 200px;
+    border-radius: 5px;
+    display: block;
+  }
+  .msg video {
+    max-width: 200px;
+    border-radius: 5px;
+    display: block;
+  }
+  .pdf-card {
+    border: 1px dashed #aaa;
+    padding: 5px;
+    border-radius: 5px;
+    background: #fff;
+  }
+</style>
+</head>
+<body>
+
+<div id="roomList"></div>
+
+<div id="chatPanel">
+  <div id="chatHeader">Select a chat</div>
+  <div id="messages"></div>
+  <div id="chatFooter">
+    <input type="text" id="messageInput" placeholder="Type a message..." />
+    <input type="file" id="fileInput" style="display:none;" />
+    <button id="attachBtn">Attach</button>
+    <button id="sendBtn">Send</button>
+  </div>
+</div>
+
+<script>
+let chatData = [];
+let activeRoom = null;
+const currentUser = "agent@mail.com"; 
+
+fetch("chat.json")
+  .then(res => res.json())
+  .then(data => {
+    chatData = data.results;
+    renderRoomList();
+  });
+
+function renderRoomList() {
+  const list = document.getElementById("roomList");
+  list.innerHTML = "";
+  chatData.forEach((item, idx) => {
+    const div = document.createElement("div");
+    div.className = "room";
+    div.innerHTML = `
+      <img src="${item.room.image_url}" alt="avatar">
+      <div>
+        <div>${item.room.name}</div>
+        <div style="font-size:12px;color:gray">${item.room.participant.length} participants</div>
+      </div>
+    `;
+    div.addEventListener("click", () => {
+      activeRoom = idx;
+      document.getElementById("chatHeader").textContent = item.room.name;
+      renderMessages(item.comments);
+    });
+    list.appendChild(div);
+  });
+}
+
+function renderMessages(comments) {
+  const messagesDiv = document.getElementById("messages");
+  messagesDiv.innerHTML = "";
+
+  comments.forEach(msg => {
+    const div = document.createElement("div");
+    div.className = "msg " + (msg.sender === currentUser ? "me" : "them");
+
+    if (msg.type === "text") {
+      div.textContent = msg.message;
+    } else if (msg.type === "image") {
+      const img = document.createElement("img");
+      img.src = msg.message;
+      div.appendChild(img);
+    } else if (msg.type === "video") {
+      const vid = document.createElement("video");
+      vid.src = msg.message;
+      vid.controls = true;
+      div.appendChild(vid);
+    } else if (msg.type === "pdf") {
+      const pdfDiv = document.createElement("div");
+      pdfDiv.className = "pdf-card";
+      const fileName = msg.file_name || msg.message.split("/").pop(); 
+      pdfDiv.innerHTML = `<strong>${msg.message.split("/").pop()}</strong><br>
+                          <a href="${msg.message}" target="_blank">Open / Download</a>`;
+      div.appendChild(pdfDiv);
+    }
+
+    messagesDiv.appendChild(div);
+  });
+
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+
+document.getElementById("attachBtn").addEventListener("click", () => {
+  document.getElementById("fileInput").click();
+});
+
+document.getElementById("fileInput").addEventListener("change", (e) => {
+  if (activeRoom === null) return alert("Select a room first!");
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const ext = file.name.split(".").pop().toLowerCase();
+  let type = "text";
+  if (["jpg", "jpeg", "png", "gif", "webp"].includes(ext)) type = "image";
+  else if (["mp4", "webm", "ogg"].includes(ext)) type = "video";
+  else if (ext === "pdf") type = "pdf";
+
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const msg = {
+      id: Date.now(),
+      type: type,
+      message: type === "pdf" ? file.name : ev.target.result,
+      sender: currentUser
+    };
+    if (type === "pdf") {
+      msg.file_name = file.name; 
+      msg.message = URL.createObjectURL(file);
+    }
+    chatData[activeRoom].comments.push(msg);
+    renderMessages(chatData[activeRoom].comments);
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById("sendBtn").addEventListener("click", () => {
+  if (activeRoom === null) return alert("Select a room first!");
+  const text = document.getElementById("messageInput").value.trim();
+  if (!text) return;
+  const msg = {
+    id: Date.now(),
+    type: "text",
+    message: text,
+    sender: currentUser
+  };
+  chatData[activeRoom].comments.push(msg);
+  document.getElementById("messageInput").value = "";
+  renderMessages(chatData[activeRoom].comments);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+{
+  "results": [
+    {
+      "room": {
+        "name": "Project A Group",
+        "id": 12456,
+        "image_url": "https://picsum.photos/id/237/200/300",
+        "participant": [
+          { "id": "admin@mail.com", "name": "Admin", "role": 0 },
+          { "id": "agent@mail.com", "name": "Agent A", "role": 1 },
+          { "id": "customer@mail.com", "name": "King Customer", "role": 2 }
+        ]
+      },
+      "comments": [
+        {
+          "id": 885512,
+          "type": "text",
+          "message": "Selamat malam semuanya",
+          "sender": "customer@mail.com"
+        },
+        {
+          "id": 885513,
+          "type": "image",
+          "message": "images/photo1.jpg",
+          "sender": "admin@mail.com"
+        },
+        {
+          "id": 885514,
+          "type": "video",
+          "message": "videos/demo.mp4",
+          "sender": "agent@mail.com"
+        },
+        {
+          "id": 885515,
+          "type": "pdf",
+          "message": "docs/spec.pdf",
+          "sender": "agent@mail.com"
+        },
+        {
+          "id": 885516,
+          "type": "text",
+          "message": "Siap, terima kasih infonya!",
+          "sender": "customer@mail.com"
+        }
+      ]
+    },
+    {
+      "room": {
+        "name": "Private Chat",
+        "id": 12457,
+        "image_url": "https://picsum.photos/id/1025/200/300",
+        "participant": [
+          { "id": "agent@mail.com", "name": "Agent A", "role": 1 },
+          { "id": "customer@mail.com", "name": "King Customer", "role": 2 }
+        ]
+      },
+      "comments": [
+        {
+          "id": 900001,
+          "type": "text",
+          "message": "Halo, ini chat pribadi",
+          "sender": "customer@mail.com"
+        },
+        {
+          "id": 900002,
+          "type": "text",
+          "message": "Halo juga, ada yang bisa saya bantu?",
+          "sender": "agent@mail.com"
+        }
+      ]
+    }
+  ]
+}
